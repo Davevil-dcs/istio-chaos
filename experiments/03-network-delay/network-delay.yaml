@@ -1,0 +1,24 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: reviews-to-ratings-delay
+  namespace: bookinfo
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces:
+      - bookinfo
+    labelSelectors:
+      app: reviews
+  target:
+    mode: all
+    selector:
+      namespaces:
+        - bookinfo
+      labelSelectors:
+        app: ratings
+  delay:
+    latency: "4000ms"
+    jitter: "200ms"
+  duration: "60s"

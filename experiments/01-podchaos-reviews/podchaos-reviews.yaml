@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: reviews-pod-failure
+  namespace: bookinfo
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - bookinfo
+    labelSelectors:
+      app: reviews
+      version: v2
+  duration: "30s"
