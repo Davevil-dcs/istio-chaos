@@ -1,4 +1,4 @@
-istio-*/
+.tools/
+.kube/
 *.log
-*.tmp
 .DS_Store

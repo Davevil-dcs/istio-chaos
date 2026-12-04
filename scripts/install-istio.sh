@@ -1,29 +1,76 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+# ==========================================
+# Istio installation
+# ==========================================
 
 ISTIO_VERSION="1.32.0"
-ISTIO_DIR="$PWD/istio-$ISTIO_VERSION"
 
-echo "Descargando Istio $ISTIO_VERSION..."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-if [ ! -x "$ISTIO_DIR/bin/istioctl" ]; then
-    curl -L https://istio.io/downloadIstio | \
-      ISTIO_VERSION="$ISTIO_VERSION" sh -
+TOOLS_DIR="$PROJECT_DIR/.tools"
+ISTIO_DIR="$TOOLS_DIR/istio-$ISTIO_VERSION"
+ISTIOCTL="$ISTIO_DIR/bin/istioctl"
+
+echo "=========================================="
+echo "       ISTIO INSTALLATION"
+echo "=========================================="
+
+# 1. Check required commands
+echo "[1/5] Checking requirements..."
+
+for cmd in kubectl curl; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "ERROR: $cmd is not installed."
+        exit 1
+    fi
+done
+
+# 2. Check Kubernetes connection
+echo "[2/5] Checking Kubernetes cluster..."
+
+if ! kubectl get nodes; then
+    echo "ERROR: Cannot communicate with Kubernetes."
+    exit 1
 fi
 
-echo "Instalando istioctl..."
+# 3. Download Istio if necessary
+echo "[3/5] Preparing Istio $ISTIO_VERSION..."
 
-sudo install -m 0755 \
-  "$ISTIO_DIR/bin/istioctl" \
-  /usr/local/bin/istioctl
+if [ ! -x "$ISTIOCTL" ]; then
+    mkdir -p "$TOOLS_DIR"
 
-echo "Instalando Istio..."
+    if [ -d "$ISTIO_DIR" ]; then
+        echo "ERROR: Istio directory exists but istioctl is missing."
+        exit 1
+    fi
 
-istioctl install --set profile=demo -y
+    (
+        cd "$TOOLS_DIR"
+        curl -sSL https://istio.io/downloadIstio |
+            ISTIO_VERSION="$ISTIO_VERSION" sh -
+    )
+fi
 
-echo "Habilitando inyeccion de Envoy..."
+# 4. Install Istio
+echo "[4/5] Installing Istio..."
 
-kubectl label namespace default \
-  istio-injection=enabled --overwrite
+"$ISTIOCTL" install --set profile=demo -y
 
-echo "Instalacion terminada."
+# 5. Verify installation
+echo "[5/5] Verifying Istio..."
+
+kubectl rollout status deployment/istiod \
+    -n istio-system --timeout=180s
+
+kubectl rollout status deployment/istio-ingressgateway \
+    -n istio-system --timeout=180s
+
+echo ""
+echo "=========================================="
+echo "       ISTIO INSTALLED SUCCESSFULLY"
+echo "=========================================="
+
+kubectl get pods -n istio-system

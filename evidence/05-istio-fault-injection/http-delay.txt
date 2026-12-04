@@ -1,0 +1,61 @@
+======================================
+EXPERIMENTO 5 - HTTP DELAY
+Fecha:
+Sun Nov 29 20:55:16 UTC 2026
+======================================
+
+CONFIGURACION APLICADA
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"networking.istio.io/v1","kind":"VirtualService","metadata":{"annotations":{},"name":"bookinfo","namespace":"bookinfo"},"spec":{"gateways":["bookinfo-gateway"],"hosts":["*"],"http":[{"fault":{"delay":{"fixedDelay":"5s","percentage":{"value":100}}},"match":[{"uri":{"prefix":"/reviews/"}}],"route":[{"destination":{"host":"reviews","port":{"number":9080}}}]},{"match":[{"uri":{"exact":"/productpage"}},{"uri":{"prefix":"/static"}},{"uri":{"exact":"/login"}},{"uri":{"exact":"/logout"}},{"uri":{"prefix":"/api/v1/products"}}],"route":[{"destination":{"host":"productpage","port":{"number":9080}}}]}]}}
+  creationTimestamp: "2026-11-29T20:08:11Z"
+  generation: 3
+  name: bookinfo
+  namespace: bookinfo
+  resourceVersion: "131098"
+  uid: eb74f658-4d51-4c87-b43b-48d5f030da16
+spec:
+  gateways:
+  - bookinfo-gateway
+  hosts:
+  - '*'
+  http:
+  - fault:
+      delay:
+        fixedDelay: 5s
+        percentage:
+          value: 100
+    match:
+    - uri:
+        prefix: /reviews/
+    route:
+    - destination:
+        host: reviews
+        port:
+          number: 9080
+  - match:
+    - uri:
+        exact: /productpage
+    - uri:
+        prefix: /static
+    - uri:
+        exact: /login
+    - uri:
+        exact: /logout
+    - uri:
+        prefix: /api/v1/products
+    route:
+    - destination:
+        host: productpage
+        port:
+          number: 9080
+
+PRUEBAS HTTP
+Prueba 1: HTTP: 200 | Tiempo: 5.029743s
+Prueba 2: HTTP: 200 | Tiempo: 5.585780s
+Prueba 3: HTTP: 200 | Tiempo: 5.054626s
+Prueba 4: HTTP: 200 | Tiempo: 5.016177s
+Prueba 5: HTTP: 200 | Tiempo: 5.055165s
